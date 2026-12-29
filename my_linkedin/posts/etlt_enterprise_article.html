@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>EtLT: the might of small t</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 48px 32px 80px;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 1.8;
+    color: #1e293b;
+    background: #fff;
+  }
+
+  /* Article metadata */
+  .meta {
+    font-size: 12px; font-weight: 700; letter-spacing: 2px;
+    text-transform: uppercase; color: #94a3b8;
+    margin-bottom: 12px;
+  }
+
+  /* Title */
+  h1 {
+    font-size: 34px; font-weight: 900; color: #0f172a;
+    line-height: 1.25; margin-bottom: 10px;
+  }
+
+  /* Tagline */
+  .tagline {
+    font-size: 17px; font-weight: 400; color: #475569;
+    margin-bottom: 32px; border-left: 4px solid #3b82f6; padding-left: 14px;
+  }
+
+  /* Section headers */
+  h2 {
+    font-size: 22px; font-weight: 900; color: #0f172a;
+    margin: 40px 0 12px; padding-bottom: 6px;
+    border-bottom: 2px solid #e2e8f0;
+  }
+  h3 {
+    font-size: 16px; font-weight: 900; color: #1d4ed8;
+    margin: 24px 0 8px; text-transform: uppercase; letter-spacing: 0.5px;
+  }
+
+  /* Paragraphs */
+  p { margin-bottom: 16px; }
+
+  /* Bold inline */
+  strong { font-weight: 800; color: #0f172a; }
+
+  /* Pipeline code block */
+  .pipeline {
+    background: #0f172a; color: #e2e8f0;
+    font-family: 'Cascadia Code', 'Consolas', monospace;
+    font-size: 14px; font-weight: 600;
+    padding: 18px 24px; border-radius: 10px;
+    margin: 20px 0; letter-spacing: 0.5px;
+    white-space: nowrap; overflow-x: auto;
+  }
+  .pipeline .arrow { color: #38bdf8; }
+  .pipeline .stage { color: #86efac; }
+  .pipeline .small-t { color: #fbbf24; }
+  .pipeline .big-t { color: #f472b6; }
+
+  /* Bullets and numbered lists */
+  ul, ol { margin: 12px 0 16px 24px; }
+  li { margin-bottom: 8px; }
+
+  /* Table */
+  table {
+    width: 100%; border-collapse: collapse; margin: 20px 0;
+    font-size: 14px;
+  }
+  th {
+    background: #1e293b; color: #fff;
+    padding: 10px 14px; text-align: left; font-weight: 800;
+  }
+  td { padding: 10px 14px; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+  tr:nth-child(even) td { background: #f8fafc; }
+  td:first-child { font-weight: 700; color: #0f172a; }
+
+  /* Callout blocks */
+  .callout {
+    background: #eff6ff; border-left: 5px solid #3b82f6;
+    padding: 14px 18px; border-radius: 0 10px 10px 0;
+    margin: 20px 0; font-size: 15px; font-weight: 700; color: #1e3a5f;
+  }
+  .callout.warning {
+    background: #fff7ed; border-color: #f59e0b; color: #78350f;
+  }
+  .callout.green {
+    background: #f0fdf4; border-color: #22c55e; color: #14532d;
+  }
+
+  /* Stage pills */
+  .stage-pill {
+    display: inline-block; padding: 2px 10px; border-radius: 999px;
+    font-size: 12px; font-weight: 900; margin-right: 6px; vertical-align: middle;
+  }
+  .pill-t { background: #fef3c7; color: #b45309; }
+  .pill-T { background: #ede9fe; color: #6d28d9; }
+  .pill-bronze { background: #fce7f3; color: #9d174d; }
+  .pill-silver { background: #f1f5f9; color: #334155; border: 1px solid #94a3b8; }
+  .pill-gold { background: #fef9c3; color: #854d0e; }
+
+  /* GIF embed */
+  .gif-wrap {
+    text-align: center; margin: 32px 0;
+    padding: 20px; background: #f8fafc; border-radius: 12px;
+    border: 1px solid #e2e8f0;
+  }
+  .gif-wrap img { max-width: 100%; border-radius: 8px; }
+  .gif-caption {
+    font-size: 12px; color: #94a3b8; margin-top: 10px; font-weight: 700;
+  }
+
+  /* Journey timeline */
+  .timeline { margin: 20px 0; }
+  .timeline-item {
+    display: flex; gap: 16px; margin-bottom: 16px; align-items: flex-start;
+  }
+  .timeline-year {
+    min-width: 90px; font-weight: 900; font-size: 13px;
+    color: #fff; background: #1e293b; border-radius: 6px;
+    padding: 4px 10px; text-align: center; flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .timeline-text { font-size: 15px; line-height: 1.6; }
+
+  /* Divider */
+  hr { border: none; border-top: 2px solid #e2e8f0; margin: 36px 0; }
+
+  /* Hashtags */
+  .hashtags {
+    margin-top: 40px; padding-top: 20px; border-top: 1px solid #e2e8f0;
+    font-size: 14px; color: #3b82f6; font-weight: 700; line-height: 2.2;
+  }
+
+  /* LinkedIn copy hint */
+  .copy-hint {
+    background: #f1f5f9; border: 1px dashed #94a3b8;
+    border-radius: 8px; padding: 12px 16px; margin-bottom: 32px;
+    font-size: 12px; color: #64748b; font-weight: 600;
+  }
+
+  /* Opening alert banner */
+  .alert-banner {
+    background: #0f172a;
+    border-left: 6px solid #ef4444;
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin-bottom: 32px;
+    color: #f8fafc;
+  }
+  .alert-banner .alert-label {
+    font-size: 10px; font-weight: 900; letter-spacing: 2.5px;
+    text-transform: uppercase; color: #ef4444; margin-bottom: 8px;
+  }
+  .alert-banner .alert-text {
+    font-size: 15px; font-weight: 600; line-height: 1.75; color: #e2e8f0;
+  }
+  .alert-banner .alert-text strong { color: #fbbf24; font-weight: 900; }
+</style>
+</head>
+<body>
+
+<div class="copy-hint">
+  LinkedIn Article — Copy this content into LinkedIn's article editor. Use the GIF (<code>EtLTT.gif</code>) as the cover image or inline image.
+</div>
+
+<div class="alert-banner">
+  <div class="alert-label">⚠ Why This Matters Now</div>
+  <div class="alert-text">
+    Every week there is another headline about an <strong>AI-powered breach</strong> — bots crawling APIs, scraping exposed endpoints, harvesting credentials from leaked tokens.
+    We blame the attackers. But the real story is almost always the same: <strong>sensitive data that had no business being where it was</strong> — sitting raw in a data lake, exported into a BI report shared too broadly, or replicated into a dev environment without masking.
+    <br><br>
+    AI has made it faster and cheaper to find the gaps. The gaps were always there. We built them in — one unmasked field, one over-permissioned Bronze table, one carrier rate card loaded raw because "we'll handle it in Gold later."
+    <br><br>
+    <strong>EtLT is not just an architecture pattern. It is a data security discipline.</strong> The small t is where you close the gap — before the data lands, not after the breach is reported.
+  </div>
+</div>
+
+<div class="meta">LinkedIn Article · Data Engineering · Enterprise Architecture</div>
+
+<h1>EtLT: The Might of Small <span style="color:#b45309">t</span></h1>
+
+<div class="tagline">We all know ELT. But in large-cap enterprise, the question isn't whether to transform — it's knowing exactly where, what, and who owns it.</div>
+
+<div class="gif-wrap">
+  <img src="EtLTT.gif" alt="EtLT Pipeline Diagram">
+  <div class="gif-caption">EtLT pipeline: Extract → small t → Bronze → big T (Silver) → big T (Gold) → BI</div>
+</div>
+
+<h2>Where Does the T Stand?</h2>
+
+<p>Ask ten data engineers where the T in ELT belongs and you'll get three camps: Gold only, Silver and Gold, or everywhere. I've been in all three, and I changed my mind not by reading articles — but by working through real SAP ERP and Oracle SCM analytics projects at scale.</p>
+
+<div class="timeline">
+  <div class="timeline-item">
+    <div class="timeline-year">~10 yrs ago</div>
+    <div class="timeline-text">Gold only. Load everything untouched into Bronze. Transform once at the Gold layer for reporting. Clean, principled, simple.</div>
+  </div>
+  <div class="timeline-item">
+    <div class="timeline-year">~5 yrs ago</div>
+    <div class="timeline-text">Silver and Gold. ERP complexity forced the T into Silver: deduplication, SCD, reference joins. Gold stayed lean for business-ready facts and dimensions. This works well for mid-size organisations (&lt;$10B revenue).</div>
+  </div>
+  <div class="timeline-item">
+    <div class="timeline-year">Today</div>
+    <div class="timeline-text">EtLT. Large-cap enterprise projects — multi-region SAP landscapes, clinical data, GxP requirements, three overlapping source systems — broke the standard ELT model. A small, controlled transform before Bronze became necessary.</div>
+  </div>
+</div>
+
+<div class="callout">
+  My current advice: T can and should live in both Silver and Gold. For large enterprise, EtLT extends ELT with one additional, tightly governed step <em>before</em> Bronze lands.
+</div>
+
+<h2>What Is EtLT?</h2>
+
+<p><strong>EtLT = Extract, <span style="color:#b45309">small t</span>ransform, Load, big <span style="color:#6d28d9">T</span>ransform.</strong></p>
+
+<p>It doesn't replace Bronze-Silver-Gold. It refines ELT by inserting a light, controlled transformation step <em>before</em> data lands in Bronze. The key distinction is in the case of the letter:</p>
+
+<div class="pipeline">
+  Source&nbsp;<span class="arrow">→</span>&nbsp;Extract&nbsp;<span class="arrow">→</span>&nbsp;<span class="small-t">t</span>&nbsp;<span class="arrow">→</span>&nbsp;<span class="stage">Bronze</span>&nbsp;<span class="arrow">→</span>&nbsp;<span class="big-t">T</span>&nbsp;(Silver)&nbsp;<span class="arrow">→</span>&nbsp;<span class="big-t">T</span>&nbsp;(Gold)&nbsp;<span class="arrow">→</span>&nbsp;Power BI
+</div>
+
+<p>Pure ELT says load everything untouched and fix it later. That breaks down when certain data <em>cannot</em> or <em>should not</em> land as-is: patient names, national ID numbers, unreadable file encodings, or passwords. EtLT acknowledges this reality without abandoning the ELT philosophy.</p>
+
+<h2>The Two Transformations Explained</h2>
+
+<h3><span class="stage-pill pill-t">small t</span> Technical · Stable · Ingestion-Team Owned</h3>
+
+<p>Small t runs before Bronze. It knows only about the record or batch in front of it. <strong>No joins to business data. No KPIs. No lookups to other sources.</strong></p>
+
+<p>It exists because some data cannot or should not arrive as raw bytes into your lakehouse:</p>
+<ul>
+  <li>Patient names, date of birth, national ID numbers, clinical identifiers</li>
+  <li>Unreadable file encodings (a CRO delivering ISO-8859-1 when your platform expects UTF-8)</li>
+  <li>Exact retransmissions — the same batch sent twice from the source system, distinguishable without any business knowledge</li>
+  <li>File format normalisation (Excel → Parquet before Bronze touches it)</li>
+</ul>
+
+<p>Small t is <strong>technical, stable, and owned by the ingestion / platform team.</strong> It should rarely change. The moment a business analyst starts editing what gets masked or dropped, the boundary has collapsed and you are back in a maintenance nightmare.</p>
+
+<h3><span class="stage-pill pill-T">Big T</span> Business-Aware · Domain-Owned · Lives in Silver and Gold</h3>
+
+<p>Big T is everything that requires business knowledge, historical context, or cross-source awareness:</p>
+<ul>
+  <li>Mapping internal keys across SAP ECC, BW and Oracle systems</li>
+  <li>Joining clinical site codes to a master reference table</li>
+  <li>Tracking changes over time — SCD Type 1 for overwrite, SCD Type 2 for history</li>
+  <li>Building KPIs, conforming units of measure, applying country-specific rules</li>
+  <li>Business deduplication: knowing <em>which</em> record is correct requires domain knowledge</li>
+  <li>Building facts, dimensions and aggregations for the reporting layer</li>
+</ul>
+
+<p>Big T changes as the business changes. It is owned by data and domain teams, not the platform.</p>
+
+<div class="callout">
+  <strong>The simple test:</strong> If a business rule change would make you redo the transformation — it belongs in big T. If it would need to be redone regardless of any business change — it belongs in small t.
+</div>
+
+<h2>What Goes Where — The Full Picture</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th><span class="stage-pill pill-t">small t</span> Before Bronze</th>
+      <th><span class="stage-pill pill-T">Big T</span> Silver and Gold</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Mask or tokenise sensitive fields (PII, PHI)</td>
+      <td>Key mapping across source systems</td>
+    </tr>
+    <tr>
+      <td>Drop columns you are not permitted to store</td>
+      <td>Reference joins to master data</td>
+    </tr>
+    <tr>
+      <td>Fix encoding and file format</td>
+      <td>Conforming country codes and units of measure</td>
+    </tr>
+    <tr>
+      <td>Add source identifier, batch ID, load timestamp</td>
+      <td>Change history tracking (SCD Type 1 / 2)</td>
+    </tr>
+    <tr>
+      <td>Remove exact retransmissions within the same batch</td>
+      <td>Business deduplication</td>
+    </tr>
+    <tr>
+      <td>Format normalisation (XML → JSON, ISO → UTF-8)</td>
+      <td>KPIs, aggregations, star schema design</td>
+    </tr>
+    <tr>
+      <td><em>No joins. No business logic. No lookups.</em></td>
+      <td>Data quality rules and expectations</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>The 5-Stage Pipeline in Detail</h2>
+
+<h3><span class="stage-pill pill-bronze" style="background:#fee2e2;color:#991b1b">① EXTRACT</span></h3>
+<p>Auto Loader for files, Change Data Feed or connectors for structured sources, Kafka or Event Hubs for streaming. The ingestion pattern is determined by the source system — SAP requires specific extractors (ODP, Qlik Replicate, Fivetran); Oracle SCM and clinical CROs often deliver flat files. At this stage, nothing is modified.</p>
+
+<h3><span class="stage-pill pill-t">② SMALL t</span></h3>
+<p>The controlled gate. Only these operations are allowed:</p>
+<ul>
+  <li>Tokenise or drop restricted fields — patient name becomes a keyed token; national ID is replaced or dropped</li>
+  <li>Fix file encoding — convert to UTF-8 before Bronze sees it</li>
+  <li>Add source identifier, batch ID and load timestamp as metadata columns</li>
+  <li>Remove exact retransmissions (same hash, same extraction window — no business knowledge needed)</li>
+</ul>
+<p><strong>What is not allowed here:</strong> joins to any reference data, KPI calculations, or anything that requires knowing what the data means to the business.</p>
+
+<h3><span class="stage-pill pill-bronze" style="background:#fce7f3;color:#9d174d">③ BRONZE</span></h3>
+<p>Append-only Delta tables. Restricted access — typically only the ingestion service principal and the data engineering team. Bronze is your audit trail and replay buffer. With EtLT, Bronze is <strong>not</strong> an exact copy of the source — the small t has already run. This is a deliberate architectural choice, but it must be documented and defensible. Keep enough detail to reprocess downstream from Bronze without going back to the source.</p>
+
+<h3><span class="stage-pill pill-silver">④ SILVER — Big T</span></h3>
+<p>This is where the heavy analytical lifting happens:</p>
+<ul>
+  <li>Deduplication using business rules — which record wins when you have duplicates from three SAP systems?</li>
+  <li>Type casting and schema enforcement</li>
+  <li>Key mapping — joining SAP material numbers to Oracle item codes via a cross-reference table</li>
+  <li>Reference joins — mapping site codes, country codes, cost centres, unit of measure conversions</li>
+  <li>SCD Type 1 (overwrite) or Type 2 (history) using Databricks AutoCDC or dbt snapshots</li>
+  <li>Data quality expectations — Databricks DLT Expectations or Great Expectations gates</li>
+</ul>
+<p>In an SAP ERP analytics project, Silver is often your most complex layer. The hierarchy logic, the HIEID key structures, the BW cube transformations — they all live here.</p>
+
+<h3><span class="stage-pill pill-gold">⑤ GOLD — Big T</span></h3>
+<p>Business-ready. Owned by domain and product teams:</p>
+<ul>
+  <li>Facts and dimensions in star schema or wide table format, depending on the BI tool</li>
+  <li>KPIs and materialised views pre-aggregated for Power BI DirectQuery performance</li>
+  <li>Subject-area ownership — Supply Chain Gold is not the same team as Clinical Reporting Gold</li>
+</ul>
+<p>In Databricks, the small t can sit inside a DLT pipeline's raw ingestion table definition, or in a lightweight notebook that runs before the Bronze write. The pipeline and governance model matter more than the technology.</p>
+
+<h2>A Real Example: Clinical Pharma Analytics</h2>
+
+<p>A clinical trial file arrives from a CRO (Contract Research Organisation) containing: patient name, date of birth, site code and lab result.</p>
+
+<ol>
+  <li><strong>Small t:</strong> Drop the patient name. Replace the patient ID with a keyed token using a vault-managed key (irreversible without the key). Reduce date of birth to age bracket as permitted by your Data Processing Agreement. Add batch ID and source filename.</li>
+  <li><strong>Load to Bronze:</strong> Write the tokenised record as an append-only Delta table. The original identifiable file is retained in a controlled, restricted archive — not in the lakehouse.</li>
+  <li><strong>T in Silver:</strong> Standardise lab result units (mmol/L → mg/dL where the protocol requires it). Map site codes to the clinical master. Apply SCD Type 2 to track amendments to lab results over time.</li>
+  <li><strong>T in Gold:</strong> Build the analytical fact table. Apply protocol-level aggregations for the safety reporting dashboard and regulatory submissions.</li>
+</ol>
+
+<div class="callout green">
+  The original identifiable file is retained in a controlled, restricted archive — not in the lakehouse. Bronze never sees the patient name or the raw patient ID. This is not optional in a GxP environment. It is the design.
+</div>
+
+<h2>The Trade-Off You Must Acknowledge</h2>
+
+<p>EtLT introduces a governance responsibility that plain ELT does not. Bronze is no longer an exact copy of the source. Anything dropped in small t may be unrecoverable from the lakehouse. That is a deliberate and defensible choice — but it carries obligations:</p>
+
+<div class="callout warning">
+  <strong>Documented:</strong> The small t logic must be versioned, peer-reviewed, tested and logged. Every change to what gets dropped or masked is an audit event.<br><br>
+  <strong>Validated:</strong> In GxP-regulated environments (pharmaceutical, medical device), the small t transformation must be formally validated and change-controlled under your quality management system.<br><br>
+  <strong>Legally reviewed:</strong> Tokenised data can still constitute personal data under GDPR. Dropping PII from the lakehouse does not automatically remove it from your data processing obligations. Get your Data Protection Officer to sign off on the design.
+</div>
+
+<p>There is also a metadata governance requirement. In large-cap enterprise, everything in the small t must be metadata-driven and owned by the platform team — not embedded in ad-hoc code per pipeline. The platform team controls the mask definitions, the drop rules, the encoding normalisation table. Domain teams request changes through a governed process.</p>
+
+<h2>The Oracle OTM Reality — Four Domains, Four Sensitivities</h2>
+
+<p>Oracle Transportation Management (OTM) is a system where the small t is not optional — it is the design. I want to walk through four OTM data domains and show exactly what must be handled before Bronze, and why.</p>
+
+<h3>🚚 Shipments</h3>
+
+<p>An OTM shipment record carries the consignee name, delivery address, contact phone number, special handling instructions, declared cargo value and total weight. If you load this raw into a shared Bronze layer, you have:</p>
+<ul>
+  <li>Personal contact details of delivery recipients sitting in an append-only table accessible to anyone with Bronze read access</li>
+  <li>Declared cargo values that reveal what the company is moving and at what commercial exposure — a competitor intelligence gift if the platform is ever breached</li>
+  <li>Special handling codes (hazmat, cold chain, pharmaceutical grade) that expose the nature of the product and your supply chain design</li>
+</ul>
+
+<p><strong>Small t for Shipments:</strong> Tokenise the consignee contact name and phone number. Suppress the declared value field — replace with a band (Low / Medium / High / Restricted) for analytics purposes. Keep the shipment ID, origin, destination region, mode and weight. Everything else passes through.</p>
+
+<h3>📍 Shipment Tracking</h3>
+
+<p>Tracking events stream continuously from OTM: GPS coordinates at timestamp, driver identity, carrier vehicle ID, exception codes and estimated arrival updates. This is operationally rich data — and a privacy and competitive sensitivity minefield.</p>
+<ul>
+  <li>Real-time GPS coordinates, if retained at full precision over time, build a movement history of your carrier's fleet. That is commercially sensitive for the carrier and potentially personal data for the driver in GDPR jurisdictions</li>
+  <li>Driver name and vehicle registration link to an individual — personal data under any privacy law</li>
+  <li>Exception events (delay, damaged, refused at gate) reveal operational vulnerabilities in your supply chain — not data you want freely accessible across the enterprise</li>
+</ul>
+
+<p><strong>Small t for Tracking:</strong> Drop driver name and vehicle registration — replace with a carrier-level token. Reduce GPS precision to city or region level before Bronze (full coordinates are not needed for logistics analytics). Add extract timestamp and batch ID. Exception codes pass through — they describe the event type, not the person.</p>
+
+<h3>🧾 Invoicing</h3>
+
+<p>Freight invoices in OTM are the most commercially sensitive domain in transportation analytics. Each invoice contains the actual negotiated rate between your company and the carrier for a specific lane — the rate card your procurement team spent months securing through tender.</p>
+<ul>
+  <li>Carrier rate per lane (cost per kg, per km, per pallet) is contractually confidential. Loading it raw into a shared Bronze means analysts, developers and service principals can see what you pay each carrier for each lane — a serious commercial exposure</li>
+  <li>Accessorial charges (fuel surcharge, detention, re-delivery) reveal operational patterns and contractual penalty structures</li>
+  <li>Payment terms and bank reference numbers are financial data — not for a shared analytics platform</li>
+  <li>Carrier VAT / tax identification numbers sit in invoice headers — these are regulated identifiers</li>
+</ul>
+
+<p><strong>Small t for Invoicing:</strong> Mask the actual rate value — replace with a rate-band index (1–5) keyed to a vault-managed lookup accessible only to the freight procurement team. Drop bank reference and tax ID fields. Keep invoice ID, carrier token, lane reference, charge category and amount-band. The procurement team's Gold layer gets the full rate via a controlled late-binding join — not Bronze.</p>
+
+<h3>📋 Tendering</h3>
+
+<p>Tendering is where OTM holds its most commercially explosive data. During an active freight tender, carrier bid amounts, lane award splits, scoring weights and negotiation rounds all live in OTM. Accidentally loading an active tender raw into a Bronze layer accessible to a broader data team is a procurement compliance failure.</p>
+<ul>
+  <li>Carrier bid amounts per lane — if one carrier could see another's bid, the tender is compromised</li>
+  <li>Award split decisions reveal your sourcing strategy: which carriers you favour, which lanes you are consolidating, and how much volume you are committing</li>
+  <li>Scoring models and weight assignments are procurement IP — the rubric by which you evaluate carriers</li>
+  <li>Future volume commitments embedded in tender records reveal production planning to the carrier base</li>
+</ul>
+
+<p><strong>Small t for Tendering:</strong> During an active tender, the entire tender payload must be suppressed or routed to a restricted Bronze partition accessible only to the freight procurement service principal. Bid amounts are tokenised. Award flags are delayed — they enter the standard Bronze pipeline only after the tender is closed and contracts are signed. This is not a technical constraint. It is a legal one.</p>
+
+<div class="callout warning">
+  In OTM analytics, the small t is not an edge case. Shipments carry personal data. Invoices carry contractually confidential rates. Tenders carry procurement-restricted information. If your ingestion pipeline treats OTM the same as a product catalogue extract, you have a governance gap — not a technical one.
+</div>
+
+<p>The pattern is consistent across all four domains: identify what is sensitive at the record level, handle it at the extraction boundary, and let the analytics platform see only what it needs to see. The big T in Silver and Gold then does its job — building freight spend analytics, carrier performance KPIs, tender outcome models and lane optimisation views — on a clean, governed foundation.</p>
+
+<h2>The SAP Reality — Finance, Procurement and Master Data Tables</h2>
+
+<p>SAP is the other side of the same coin. If Oracle OTM holds your logistics sensitivity, SAP holds your financial and commercial sensitivity. The tables most data engineers encounter when building SAP analytics are dense, cryptic and loaded with data that should never land raw in a shared lakehouse.</p>
+
+<h3>📒 BSEG — Accounting Document Segment</h3>
+
+<p>BSEG is the line-item table behind every financial posting in SAP — accounts payable, accounts receivable, general ledger, vendor payments. It is one of the largest and most sensitive tables in the ERP.</p>
+
+<p>What lands in a raw BSEG extract:</p>
+<ul>
+  <li><strong>Vendor bank account details</strong> — BANKL (bank key) and BANKN (bank account number) sit as plain text in every vendor payment line. This is payment-critical financial data and a fraud risk if exposed on a shared platform</li>
+  <li><strong>Individual payment amounts</strong> — exact net amounts and tax amounts per posting, by cost centre, profit centre and GL account. The combination reveals your internal financial structure to anyone with Bronze access</li>
+  <li><strong>Withholding tax codes and amounts</strong> — jurisdiction-specific, legally sensitive, and in some regions subject to data localisation rules</li>
+  <li><strong>Payment block reason codes</strong> — these codes indicate a vendor dispute, a payment hold or a fraud flag. Exposing them broadly is a governance and commercial risk</li>
+  <li><strong>House bank and payment method</strong> — reveals which bank your company uses for which payment category, internal treasury information</li>
+</ul>
+
+<p><strong>Small t for BSEG:</strong> Mask BANKL and BANKN — replace with a tokenised payment reference keyed to a treasury-owned vault. Drop payment block reason codes — these belong in a restricted finance audit table, not shared Bronze. Suppress withholding tax line detail for regions subject to data localisation. Add source company code, batch ID and load timestamp. Everything else — document number, posting date, GL account, amount in company currency, cost centre — passes through to Bronze for the big T to work with.</p>
+
+<h3>🧾 VBRP — Billing Document Item</h3>
+
+<p>VBRP is the line-item table for sales billing documents. Every invoice your company raises to a customer lives here, with the actual net value, pricing conditions and customer-specific discounts that your sales team negotiated.</p>
+
+<p>What makes VBRP sensitive:</p>
+<ul>
+  <li><strong>Customer-specific net prices</strong> — NETWR (net value) and WAVWR (cost) per item are contractually confidential. Customer A must not be able to infer Customer B's pricing through shared analytics infrastructure</li>
+  <li><strong>Pricing condition types (via KONV)</strong> — the KSCHL (condition type) and KWERT (condition value) combinations reveal what discounts, rebates and surcharges apply to each customer. This is commercial IP</li>
+  <li><strong>Material descriptions embedded in billing lines</strong> — in some industries, the exact product mix billed to a customer reveals a competitive intelligence picture</li>
+</ul>
+
+<p><strong>Small t for VBRP:</strong> Mask NETWR and WAVWR — replace net value with a revenue-band tier (Tier 1 / 2 / 3 / 4) based on predefined thresholds. Drop condition type detail — a flag for "discounted" or "standard" is enough for most analytics without exposing the rate. Tokenise customer number if the customer is an individual or a small business where the number is identifiable. Keep document number, billing date, material number, quantity, plant and division for the big T joins in Silver.</p>
+
+<h3>📦 EKPO — Purchase Order Item</h3>
+
+<p>EKPO holds every purchase order line in SAP — the vendor, the material, the agreed price per unit and the delivery schedule. For any company spending at scale, EKPO is a procurement intelligence table.</p>
+
+<p>What lands in a raw EKPO extract:</p>
+<ul>
+  <li><strong>NETPR (net price) and PEINH (price unit)</strong> — the negotiated unit price with each vendor per material. This is commercially confidential in both directions: your vendor should not know your spend across all their materials, and your competitors should not know your input costs</li>
+  <li><strong>Delivery schedule lines</strong> — when you expect delivery, in what quantity and to which plant. This is a direct read of your production planning horizon — supply chain intelligence that belongs nowhere near a shared platform raw</li>
+  <li><strong>Vendor number linked to price</strong> — combined with NETPR, the vendor-material-price triple is the core of your spend analytics and your procurement negotiation position</li>
+</ul>
+
+<p><strong>Small t for EKPO:</strong> Mask NETPR — replace with a spend-band index (similar to VBRP). Drop the delivery schedule date detail — keep only the fiscal period for aggregation purposes. Keep PO number, material, plant, purchasing group, vendor token and quantity. The Silver layer joins the vendor token back to vendor master for segmentation analytics, and the Gold layer builds the spend cube the procurement team uses for category management.</p>
+
+<h3>👤 Master Data — LFA1 and KNA1</h3>
+
+<p>LFA1 (Vendor Master) and KNA1 (Customer Master) are the reference anchor for almost every transaction table in SAP. Both arrive with PII embedded.</p>
+
+<ul>
+  <li><strong>LFA1:</strong> Vendor name, address, bank details (IBAN, BIC), VAT registration number, tax number 1 and 2. For vendors who are individuals or sole traders — common in services and professional fees — the name and tax number are personal data under GDPR. Even for corporate vendors, banking details have no place in a shared Bronze layer</li>
+  <li><strong>KNA1:</strong> Customer name, full delivery address, contact name, credit limit and credit risk class. The credit limit and risk class are financial assessments — commercially sensitive and subject to access controls even inside the company</li>
+</ul>
+
+<p><strong>Small t for LFA1 / KNA1:</strong> Drop bank detail columns (BANKL, BANKN, IBAN). Tokenise vendor and customer numbers — the token is the join key throughout the lakehouse; the resolution back to the actual name and address happens only in a restricted reference service or a controlled Gold dimension with column-level security applied. Drop credit limit and risk class — these flow to a restricted finance dimension, not the general analytics Gold layer.</p>
+
+<div class="callout warning">
+  The pattern across all four SAP tables is the same: financial amounts, negotiated prices, banking details and credit assessments must never land raw in a shared Bronze layer. The small t identifies them at the extraction boundary, neutralises the sensitivity, and passes a clean, analytics-ready record downstream. The big T in Silver and Gold does the rest — joins, hierarchies, SCDs, KPIs — on a foundation that is both useful and defensible.
+</div>
+
+<h2>My Recommendation</h2>
+
+<p><strong>Use plain ELT by default.</strong></p>
+<p>Apply EtLT only where:</p>
+<ul>
+  <li>Privacy or security requires data to be modified before landing — PII, PHI, credentials, sensitive business data</li>
+  <li>Technical readability requires it — encoding issues, file format normalisation that blocks Bronze ingestion</li>
+  <li>Source retransmission patterns need to be handled at ingest before Bronze is polluted with duplicates the system cannot distinguish from legitimate records</li>
+</ul>
+
+<div class="callout green">
+  When you are running analytics for a mid-size organisation, ELT is clean and sufficient.<br><br>
+  When you are running SAP ERP analytics for a $50B organisation across 12 countries with clinical data, GxP requirements and three overlapping source systems — the small t earns its place.
+</div>
+
+<p>The boundary between small t and big T is a <strong>governance boundary</strong>, not just a technical one. Guard it. The moment it starts collecting business logic, you have drifted back into old-style ETL and the complexity follows.</p>
+
+<hr>
+
+<h2>Where Does the T Stand for You?</h2>
+
+<p>Ten years ago: Gold only.<br>
+Five years ago: Silver and Gold.<br>
+Today: wherever the data tells you it needs to stand — with clear ownership, clear boundaries, and nothing accidental.</p>
+
+<p>If you are working through EtLT in Databricks, Microsoft Fabric or Snowflake — or navigating the complexity of SAP and Oracle analytics at scale — I'd love to hear how you've drawn the line.</p>
+
+<p><strong>Where does your small t end and your big T begin?</strong></p>
+
+<div class="hashtags">
+  #DataEngineering &nbsp; #Databricks &nbsp; #ELT &nbsp; #EnterpriseArchitecture &nbsp; #DataLakehouse
+  &nbsp; #SAPAnalytics &nbsp; #MicrosoftFabric &nbsp; #DataGovernance &nbsp; #CloudDataPlatform &nbsp; #ETL
+</div>
+
+</body>
+</html>
