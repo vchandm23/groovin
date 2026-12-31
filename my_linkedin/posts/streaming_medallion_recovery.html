@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>From Batch to Streaming: Data Recovery in a Medallion Lakehouse</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+
+    body {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 48px 32px 80px;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      font-size: 16px;
+      line-height: 1.8;
+      color: #1e293b;
+      background: #fff;
+    }
+
+    .meta { font-size:12px; font-weight:700; letter-spacing:2px; text-transform:uppercase; color:#94a3b8; margin-bottom:12px; }
+
+    h1 { font-size:34px; font-weight:900; color:#0f172a; line-height:1.25; margin-bottom:10px; }
+
+    .tagline { font-size:17px; font-weight:400; color:#475569; margin-bottom:32px; border-left:4px solid #3b82f6; padding-left:14px; }
+
+    h2 { font-size:22px; font-weight:900; color:#0f172a; margin:40px 0 12px; padding-bottom:6px; border-bottom:2px solid #e2e8f0; }
+    h3 { font-size:16px; font-weight:900; color:#1d4ed8; margin:24px 0 8px; text-transform:uppercase; letter-spacing:0.5px; }
+
+    p { margin-bottom:16px; }
+    strong { font-weight:800; color:#0f172a; }
+
+    ul, ol { margin:12px 0 16px 24px; }
+    li { margin-bottom:8px; }
+
+    /* Pipeline / code blocks */
+    .pipeline {
+      background: #0f172a; color: #e2e8f0;
+      font-family: 'Cascadia Code', 'Consolas', monospace;
+      font-size: 13px; line-height: 1.65;
+      padding: 18px 24px; border-radius: 10px;
+      margin: 20px 0; overflow-x: auto;
+    }
+    .kw  { color: #ff7b72; }
+    .fn  { color: #d2a8ff; }
+    .str { color: #a5d6ff; }
+    .cm  { color: #8b949e; }
+
+    /* Tables */
+    table { width:100%; border-collapse:collapse; margin:20px 0; font-size:14px; }
+    th { background:#1e293b; color:#fff; padding:10px 14px; text-align:left; font-weight:800; }
+    td { padding:10px 14px; border-bottom:1px solid #e2e8f0; vertical-align:top; }
+    tr:nth-child(even) td { background:#f8fafc; }
+    td:first-child { font-weight:700; color:#0f172a; }
+
+    /* Callouts */
+    .callout { background:#eff6ff; border-left:5px solid #3b82f6; padding:14px 18px; border-radius:0 10px 10px 0; margin:20px 0; font-size:15px; font-weight:700; color:#1e3a5f; }
+    .callout.warning { background:#fff7ed; border-color:#f59e0b; color:#78350f; }
+    .callout.green   { background:#f0fdf4; border-color:#22c55e; color:#14532d; }
+    .callout.red     { background:#fff1f2; border-color:#ef4444; color:#7f1d1d; }
+
+    /* Layer pills */
+    .stage-pill { display:inline-block; padding:2px 10px; border-radius:999px; font-size:12px; font-weight:900; margin-right:6px; vertical-align:middle; }
+    .pill-bronze { background:#fce7f3; color:#9d174d; }
+    .pill-silver { background:#f1f5f9; color:#334155; border:1px solid #94a3b8; }
+    .pill-gold   { background:#fef9c3; color:#854d0e; }
+
+    /* Scenario cards */
+    .scenario-grid { display:grid; gap:16px; margin:24px 0; }
+    .scenario-card {
+      border:1px solid #e2e8f0; border-radius:10px; padding:20px;
+      display:grid; grid-template-columns:40px 1fr auto; gap:14px; align-items:start;
+    }
+    .scenario-num {
+      width:36px; height:36px; border-radius:50%;
+      display:flex; align-items:center; justify-content:center;
+      font-weight:900; font-size:0.95rem; flex-shrink:0;
+      background:#f1f5f9; color:#1e293b;
+    }
+    .scenario-card .s-title { font-weight:800; color:#0f172a; margin-bottom:4px; }
+    .scenario-card .s-desc  { font-size:0.9rem; color:#475569; }
+    .action-badge {
+      padding:5px 12px; border-radius:20px; font-size:0.78rem; font-weight:700;
+      white-space:nowrap; flex-shrink:0; align-self:start;
+    }
+    .badge-green  { background:#f0fdf4; color:#15803d; border:1px solid #bbf7d0; }
+    .badge-yellow { background:#fefce8; color:#a16207; border:1px solid #fde68a; }
+    .badge-red    { background:#fff1f2; color:#b91c1c; border:1px solid #fecaca; }
+
+    /* Diagram wrapper */
+    .diagram-block {
+      background:#f8fafc; border:1px solid #e2e8f0;
+      border-radius:12px; padding:28px 20px; margin:24px 0; overflow-x:auto;
+    }
+    .diagram-label { font-size:11px; font-weight:800; letter-spacing:0.1em; text-transform:uppercase; color:#94a3b8; margin-bottom:16px; }
+
+    /* Layer cards */
+    .layer-cards { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin:24px 0; }
+    .layer-card  { border:1px solid #e2e8f0; border-radius:10px; padding:20px; position:relative; overflow:hidden; }
+    .layer-card::before { content:''; position:absolute; top:0; left:0; right:0; height:4px; }
+    .layer-card.bronze::before { background:#cd7f32; }
+    .layer-card.silver::before { background:#94a3b8; }
+    .layer-card.gold::before   { background:#ca8a04; }
+    .layer-card .lc-label { font-size:11px; font-weight:800; letter-spacing:0.1em; text-transform:uppercase; margin-bottom:6px; }
+    .layer-card.bronze .lc-label { color:#9a3412; }
+    .layer-card.silver .lc-label { color:#475569; }
+    .layer-card.gold   .lc-label { color:#854d0e; }
+    .layer-card .lc-name  { font-size:1.15rem; font-weight:900; color:#0f172a; margin-bottom:8px; }
+    .layer-card .lc-desc  { font-size:0.85rem; color:#64748b; margin-bottom:12px; line-height:1.6; }
+    .layer-card .lc-q     { font-size:0.8rem; font-weight:700; display:inline-block; padding:4px 10px; border-radius:6px; }
+    .layer-card.bronze .lc-q { background:#fce7f3; color:#9d174d; }
+    .layer-card.silver .lc-q { background:#f1f5f9; color:#334155; }
+    .layer-card.gold   .lc-q { background:#fef9c3; color:#854d0e; }
+
+    /* Alert banner */
+    .alert-banner {
+      background:#0f172a; border-left:6px solid #ef4444;
+      border-radius:10px; padding:20px 24px; margin-bottom:32px; color:#f8fafc;
+    }
+    .alert-banner .alert-label { font-size:10px; font-weight:900; letter-spacing:2.5px; text-transform:uppercase; color:#ef4444; margin-bottom:8px; }
+    .alert-banner .alert-text  { font-size:15px; font-weight:600; line-height:1.75; color:#e2e8f0; }
+    .alert-banner .alert-text strong { color:#fbbf24; font-weight:900; }
+
+    /* GIF wrap */
+    .gif-wrap { text-align:center; margin:32px 0; padding:20px; background:#f8fafc; border-radius:12px; border:1px solid #e2e8f0; }
+    .gif-wrap img { max-width:100%; border-radius:8px; }
+    .gif-caption { font-size:12px; color:#94a3b8; margin-top:10px; font-weight:700; }
+
+    /* Copy hint */
+    .copy-hint { background:#f1f5f9; border:1px dashed #94a3b8; border-radius:8px; padding:12px 16px; margin-bottom:32px; font-size:12px; color:#64748b; font-weight:600; }
+
+    hr { border:none; border-top:2px solid #e2e8f0; margin:36px 0; }
+
+    /* Hashtags */
+    .hashtags { margin-top:40px; padding-top:20px; border-top:1px solid #e2e8f0; font-size:14px; color:#3b82f6; font-weight:700; line-height:2.2; }
+
+    .mermaid { text-align:center; }
+  </style>
+</head>
+<body>
+
+<div class="copy-hint gif-exclude">
+  LinkedIn Article — Copy this content into LinkedIn's article editor. Use the diagram GIF as the cover image.
+</div>
+
+<div class="alert-banner">
+  <div class="alert-label">⚠ The Monday Morning Call</div>
+  <div class="alert-text">
+    Finance is on the phone. Orders are missing from the revenue report.
+    You check the pipeline. <strong>Green. No failures.</strong> Ran successfully every hour since Friday.
+    But the numbers are wrong — and they've been wrong since Monday morning.
+    <br><br>
+    If you've spent your career in batch pipelines, your first instinct is to find the bad run and re-execute it.
+    In a streaming Medallion architecture, <strong>that instinct will sometimes work — and sometimes make it worse.</strong>
+  </div>
+</div>
+
+<div class="meta">LinkedIn Article · Data Engineering · Databricks DLT · ~15 min read</div>
+<h1>From Batch to Streaming: What Nobody Tells You About Data Recovery in a Medallion Lakehouse</h1>
+<div class="tagline">A practical guide to the five failure scenarios every data engineer will face — and exactly how to fix each one</div>
+
+
+<!-- ── DIAGRAM 1: Medallion Architecture ── -->
+<h2>First, the Foundation: What Each Layer Is For</h2>
+
+<div class="diagram-block gif-include">
+  <div class="diagram-label">Diagram 1 — Medallion Architecture Flow</div>
+  <div class="mermaid">
+flowchart LR
+    SRC["☁️ Source System\nKafka / Files / JDBC"]
+
+    subgraph BRZ["BRONZE"]
+      B["orders_bronze\nRaw · Append-only\nNever modified"]
+    end
+
+    subgraph SLV["SILVER"]
+      S["orders_silver\nCleaned · Deduped\nValidated"]
+      Q["quarantine\nBad rows"]
+    end
+
+    subgraph GLD["GOLD"]
+      G1["revenue_by_region\nDaily aggregation"]
+      G2["fraud_alerts\nReal-time stream"]
+    end
+
+    SRC -->|"Auto Loader /\nKafka offset"| B
+    B -->|"apply_changes()\ndlt.read_stream()"| S
+    B -->|"expect_or_drop\nfailed rows"| Q
+    S -->|"dlt.read()\nMaterialized View"| G1
+    S -->|"dlt.read_stream()\nStreaming Gold"| G2
+  </div>
+</div>
+
+<div class="layer-cards gif-include">
+  <div class="layer-card bronze">
+    <div class="lc-label">Layer 1</div>
+    <div class="lc-name">🟫 Bronze</div>
+    <div class="lc-desc">Raw data exactly as it arrived. Duplicates, nulls, bad records — all kept. <strong>Never modified.</strong> Your permanent court of record.</div>
+    <span class="lc-q">Answers: "What arrived?"</span>
+  </div>
+  <div class="layer-card silver">
+    <div class="lc-label">Layer 2</div>
+    <div class="lc-name">⬜ Silver</div>
+    <div class="lc-desc">Cleaned, validated, deduplicated. Domain logic lives here. Where most recovery work happens because <strong>rules can be wrong.</strong></div>
+    <span class="lc-q">Answers: "Is it right?"</span>
+  </div>
+  <div class="layer-card gold">
+    <div class="lc-label">Layer 3</div>
+    <div class="lc-name">🟨 Gold</div>
+    <div class="lc-desc">Business-ready aggregations. <strong>Multiple gold tables</strong> can exist from one silver. Each answers one specific business question.</div>
+    <span class="lc-q">Answers: "Useful for what?"</span>
+  </div>
+</div>
+
+<p>The dependency chain is strictly one-directional: <span class="stage-pill pill-bronze">Bronze</span> → <span class="stage-pill pill-silver">Silver</span> → <span class="stage-pill pill-gold">Gold</span>. This matters for every recovery scenario.</p>
+
+
+<!-- ── MENTAL MODEL SHIFT ── -->
+<h2>The Mental Model Shift: Batch vs Streaming</h2>
+
+<p>In batch, a run is a unit of work. Fail → re-run. Stateless. Each run reads from source fresh.</p>
+<p>Spark Declarative Pipelines (DLT) work differently. Each streaming table maintains a <strong>checkpoint</strong> — a precise record of exactly how far through the source data the pipeline has processed. When a run completes, the checkpoint advances. The next run picks up exactly where the last one left off.</p>
+
+<table>
+  <thead><tr><th>Old school batch thinking</th><th>Streaming reality</th></tr></thead>
+  <tbody>
+    <tr><td>"My job failed — re-run the whole day"</td><td>Checkpoint auto-resumes from the exact failure point</td></tr>
+    <tr><td>"MERGE handles my upserts"</td><td><code>apply_changes()</code> handles it inside the pipeline automatically</td></tr>
+    <tr><td>"I need to backfill 2 days"</td><td>Depends on root cause — sometimes zero work needed</td></tr>
+    <tr><td>"SCD2 = complex open/close MERGE"</td><td><code>stored_as_scd_type=2</code> — DLT manages __START_AT/__END_AT</td></tr>
+    <tr><td>"Full reload = truncate + insert"</td><td>DLT Full Refresh — last resort only, not the default</td></tr>
+  </tbody>
+</table>
+
+<div class="callout">
+  <strong>The key question changes:</strong> Batch asks "what failed, how do I re-run it?" — Streaming asks "what is the root cause, what is the minimum intervention needed?"
+</div>
+
+
+<!-- ── 5 SCENARIOS ── -->
+<h2>The Five Failure Scenarios</h2>
+
+<div class="scenario-grid gif-include">
+  <div class="scenario-card">
+    <div class="scenario-num">1</div>
+    <div>
+      <div class="s-title">Pipeline Crashed (Transient Failure)</div>
+      <div class="s-desc">Infrastructure OOM, spot instance preempted, network timeout. DLT checkpoint preserved the last committed offset. Next run auto-resumes from that point — processes everything the failed run missed plus the new data in one go.</div>
+    </div>
+    <span class="action-badge badge-green">Do nothing</span>
+  </div>
+  <div class="scenario-card">
+    <div class="scenario-num">2</div>
+    <div>
+      <div class="s-title">Pipeline Ran — But the Rule Was Wrong</div>
+      <div class="s-desc">Bad filter, over-strict dedup. Pipeline succeeded but silver is silently wrong. Checkpoint thinks everything is fine. Fix the rule. Batch MERGE from bronze for the affected window using the corrected logic. Bronze is clean — the problem was your transformation.</div>
+    </div>
+    <span class="action-badge badge-yellow">Fix + Backfill</span>
+  </div>
+  <div class="scenario-card">
+    <div class="scenario-num">3A</div>
+    <div>
+      <div class="s-title">Source Sent Bad Data — Resent via CDC</div>
+      <div class="s-desc">Source had a bug Mon–Tue, fixed Wed and resent corrected events. <code>apply_changes()</code> with <code>sequence_by = "updated_at"</code> picks the newer corrected record as the winner. Silver self-heals on the next pipeline run.</div>
+    </div>
+    <span class="action-badge badge-green">Do nothing</span>
+  </div>
+  <div class="scenario-card">
+    <div class="scenario-num">3B</div>
+    <div>
+      <div class="s-title">Source Fixed in Place — No Resend</div>
+      <div class="s-desc">Source corrected their DB directly. No new events emitted. Bronze still has the original bad rows. Re-extract corrected records from source for the affected window. <strong>Append</strong> to bronze (never overwrite). Pipeline picks them up and silver corrects itself.</div>
+    </div>
+    <span class="action-badge badge-yellow">Re-extract → Append</span>
+  </div>
+  <div class="scenario-card">
+    <div class="scenario-num">5</div>
+    <div>
+      <div class="s-title">Entire Table Wrong — Full Refresh</div>
+      <div class="s-desc">Logic was wrong from day one. Every row in silver is affected. Windowed backfill is impractical. DLT Full Refresh wipes the streaming table and replays all of bronze. Expensive on large tables — treat as last resort only.</div>
+    </div>
+    <span class="action-badge badge-red">Full Refresh</span>
+  </div>
+</div>
+
+
+<!-- ── DIAGRAM 2: Decision Tree ── -->
+<h2>The Decision Tree</h2>
+
+<div class="diagram-block gif-include">
+  <div class="diagram-label">Diagram 2 — Recovery Decision Tree</div>
+  <div class="mermaid">
+flowchart TD
+    START(["🔴 Silver is wrong\nWhat do I do?"])
+
+    Q1{"Did the pipeline\nCRASH mid-run?"}
+    A1["✅ Do nothing\nCheckpoint resumes\nautomatically"]
+
+    Q2{"Did the pipeline\nSUCCEED with\nwrong logic?"}
+    A2["🔧 Fix rule\nBatch MERGE from\nbronze window"]
+
+    Q3{"Did SOURCE\nsend bad data?"}
+
+    Q4{"Did source\nRESEND corrected\nrecords via CDC?"}
+    A4["✅ Do nothing\napply_changes()\nself-heals"]
+
+    A5["📥 Re-extract\nfrom source\nAPPEND to bronze"]
+
+    Q5{"Entire table\nwrong?"}
+    A6["⚠️ DLT Full Refresh\nLast resort only"]
+
+    START --> Q1
+    Q1 -->|Yes| A1
+    Q1 -->|No| Q2
+    Q2 -->|Yes| A2
+    Q2 -->|No| Q3
+    Q3 -->|Yes| Q4
+    Q3 -->|No| Q5
+    Q4 -->|Yes| A4
+    Q4 -->|No| A5
+    Q5 -->|Yes| A6
+  </div>
+</div>
+
+
+<!-- ── WHY ALWAYS APPEND ── -->
+<h2>Why Always APPEND to Bronze — Never Overwrite</h2>
+
+<p>After a correction is appended, bronze contains both versions:</p>
+
+<div class="pipeline">
+<span class="cm"># Bronze after Scenario 3B correction:</span>
+order_001 | amount=0   | updated_at=Mon | _ingested_at=Mon  <span class="cm">← original bad row, preserved forever</span>
+order_001 | amount=150 | updated_at=Wed | _ingested_at=Wed  <span class="cm">← correction appended today</span>
+
+<span class="cm"># apply_changes() with sequence_by="updated_at":</span>
+<span class="cm"># Wed wins → silver shows amount=150</span>
+<span class="cm"># Bronze retains both → audit trail intact</span>
+</div>
+
+<div class="callout warning">
+  <strong>If you overwrite bronze</strong>, you lose the evidence of what the source originally sent. Six months from now when an auditor asks "what did you receive from the source on Monday?" — you need to be able to answer that. Bronze is your court of record. Keep everything.
+</div>
+
+
+<!-- ── DIAGRAM 3: SCD2 ── -->
+<h2>SCD Type 2 — Full History with One Parameter</h2>
+
+<div class="diagram-block gif-include">
+  <div class="diagram-label">Diagram 3 — SCD Type 2 Versioning via apply_changes()</div>
+  <div class="mermaid">
+sequenceDiagram
+    participant B as Bronze
+    participant DLT as apply_changes()<br/>stored_as_scd_type=2
+    participant S as Silver SCD2 Table
+
+    B->>DLT: order_001 | status=pending | updated_at=Mon
+    DLT->>S: INSERT row — __START_AT=Mon, __END_AT=null, __IS_CURRENT=true
+
+    B->>DLT: order_001 | status=shipped | updated_at=Tue
+    DLT->>S: UPDATE old → __END_AT=Tue, __IS_CURRENT=false
+    DLT->>S: INSERT new — __START_AT=Tue, __END_AT=null, __IS_CURRENT=true
+
+    B->>DLT: order_001 | status=delivered | updated_at=Wed
+    DLT->>S: UPDATE old → __END_AT=Wed, __IS_CURRENT=false
+    DLT->>S: INSERT new — __START_AT=Wed, __END_AT=null, __IS_CURRENT=true
+  </div>
+</div>
+
+<div class="pipeline">
+<span class="cm"># One parameter change turns on full SCD2 history</span>
+dlt.apply_changes(
+    target             = <span class="str">"orders_silver_scd2"</span>,
+    source             = <span class="str">"orders_bronze"</span>,
+    keys               = [<span class="str">"order_id"</span>],
+    sequence_by        = <span class="str">"updated_at"</span>,
+    apply_as_deletes   = F.expr(<span class="str">"op = 'D'"</span>),
+    except_column_list = [<span class="str">"op"</span>, <span class="str">"_ingested_at"</span>],
+    stored_as_scd_type = 2   <span class="cm"># ← this one line enables full history</span>
+)
+
+<span class="cm"># Current state:  SELECT * FROM orders_silver_scd2 WHERE __END_AT IS NULL</span>
+<span class="cm"># As-of 2024-06-11: WHERE __START_AT &lt;= '2024-06-11' AND (__END_AT &gt; '2024-06-11' OR __END_AT IS NULL)</span>
+</div>
+
+
+<!-- ── DIAGRAM 4: Backfill ── -->
+<h2>The Batch Backfill Pattern (Scenarios 2 &amp; 3B)</h2>
+
+<div class="diagram-block gif-include">
+  <div class="diagram-label">Diagram 4 — Backfill Flow: Logic Bug vs Silent Source Fix</div>
+  <div class="mermaid">
+flowchart TD
+    DETECT["🔍 Detect: Silver has wrong data\nWindow: Mon–Tue"]
+
+    subgraph S2["Scenario 2 — Our rule was wrong"]
+      B2["Read window from BRONZE\nbronze is clean"]
+      FIX2["Apply FIXED logic"]
+      MERGE2["Batch MERGE into Silver"]
+    end
+
+    subgraph S3B["Scenario 3B — Source fixed silently"]
+      SRC3["Re-extract from SOURCE\nfor affected window"]
+      APP3["APPEND to Bronze\nnever overwrite!"]
+      PIPE3["Next pipeline run\napply_changes() self-corrects silver"]
+    end
+
+    DETECT --> S2
+    DETECT --> S3B
+    B2 --> FIX2 --> MERGE2
+    SRC3 --> APP3 --> PIPE3
+  </div>
+</div>
+
+<div class="pipeline">
+<span class="cm"># ── Scenario 2: Re-process from bronze with the FIXED rule ──</span>
+<span class="kw">from</span> delta.tables <span class="kw">import</span> DeltaTable
+<span class="kw">from</span> pyspark.sql <span class="kw">import</span> functions <span class="kw">as</span> F
+
+BACKFILL_FROM, BACKFILL_TO = <span class="str">"2024-06-10"</span>, <span class="str">"2024-06-12"</span>
+
+corrected = (
+    spark.read.table(<span class="str">"catalog.schema.orders_bronze"</span>)
+        .filter(F.col(<span class="str">"_ingested_at"</span>).between(BACKFILL_FROM, BACKFILL_TO))
+        .filter(F.col(<span class="str">"customer_id"</span>).isNotNull())   <span class="cm"># fixed rule</span>
+        .filter(F.col(<span class="str">"amount"</span>) > 0)
+        .dropDuplicates([<span class="str">"order_id"</span>, <span class="str">"updated_at"</span>])
+)
+DeltaTable.forName(spark, <span class="str">"catalog.schema.orders_silver"</span>).alias(<span class="str">"t"</span>).merge(
+    corrected.alias(<span class="str">"s"</span>), <span class="str">"t.order_id = s.order_id"</span>
+).whenMatchedUpdateAll().whenNotMatchedInsertAll().execute()
+
+<span class="cm"># ── Scenario 3B: Re-extract from source, APPEND to bronze ──</span>
+from_source = (
+    spark.read.format(<span class="str">"jdbc"</span>).option(<span class="str">"url"</span>, <span class="str">"jdbc:your-source-db"</span>)
+        .option(<span class="str">"query"</span>, f<span class="str">"""SELECT *, 'U' as op FROM orders
+            WHERE updated_at >= '{BACKFILL_FROM}' AND updated_at < '{BACKFILL_TO}'"""</span>)
+        .load()
+        .withColumn(<span class="str">"_ingested_at"</span>, F.current_timestamp())
+        .withColumn(<span class="str">"_backfill_flag"</span>, F.lit(<span class="kw">True</span>))
+)
+from_source.write.format(<span class="str">"delta"</span>).mode(<span class="str">"append"</span>).saveAsTable(<span class="str">"catalog.schema.orders_bronze"</span>)
+</div>
+
+
+<!-- ── SUMMARY TABLE ── -->
+<h2>In Summary</h2>
+
+<table>
+  <thead>
+    <tr><th>Scenario</th><th>Root Cause</th><th>Recovery</th><th>Effort</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Pipeline crashed</td><td>Infra failure</td><td>Nothing — checkpoint resumes</td><td style="color:#15803d;font-weight:700">Zero</td></tr>
+    <tr><td>Wrong logic in pipeline</td><td>Our code bug</td><td>Fix rule + batch MERGE from bronze window</td><td style="color:#a16207;font-weight:700">Medium</td></tr>
+    <tr><td>Source resent via CDC</td><td>Source data bug, corrected</td><td>Nothing — apply_changes() self-heals</td><td style="color:#15803d;font-weight:700">Zero</td></tr>
+    <tr><td>Source fixed in place, no resend</td><td>Source data bug, no CDC</td><td>Re-extract → append to bronze → pipeline runs</td><td style="color:#a16207;font-weight:700">Medium</td></tr>
+    <tr><td>Entire table wrong</td><td>Widespread logic bug</td><td>DLT Full Refresh (last resort)</td><td style="color:#b91c1c;font-weight:700">High</td></tr>
+  </tbody>
+</table>
+
+<div class="callout green">
+  <strong>Bronze remembers everything. Silver stays correct. Gold stays trustworthy.</strong> The whole contract depends on never modifying bronze and trusting the checkpoint to handle transient failures automatically.
+</div>
+
+<p>The first time you watch a streaming pipeline self-correct after a source resend — no manual work, no re-run, silver just quietly becomes right on the next hourly trigger — you understand why the architecture is designed the way it is.</p>
+
+<hr/>
+
+<p><em>I'm a Data Engineer working on Databricks Lakehouses. If you're on a similar journey from batch to streaming, feel free to connect. What recovery patterns have saved you the most time? Drop them in the comments.</em></p>
+
+<div class="hashtags gif-exclude">
+  #Databricks &nbsp; #DataEngineering &nbsp; #DeltaLake &nbsp; #MedallionArchitecture &nbsp; #ApacheSpark &nbsp; #CDC &nbsp; #StreamingData &nbsp; #Lakehouse
+</div>
+
+<script>
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'default',
+    flowchart: { curve: 'basis', htmlLabels: true },
+    sequence:  { actorMargin: 60, messageMargin: 40 }
+  });
+</script>
+
+</body>
+</html>
